@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="打卡">
+<title>打卡</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg:     #111114;
+  --bg2:    #1c1c20;
+  --bg3:    #27272c;
+  --bg4:    #313138;
+  --line:   rgba(255,255,255,0.06);
+  --text:   #ececf1;
+  --sub:    #8888a0;
+  --dim:    #44445a;
+  --radius: 16px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text);min-height:100vh;max-width:430px;margin:0 auto;padding-bottom:76px;-webkit-font-smoothing:antialiased}
+
+/* NAV */
+.nav{position:fixed;bottom:0;left:50%;transform:translateX(-50%);width:100%;max-width:430px;background:var(--bg2);border-top:1px solid var(--line);display:flex;padding:10px 0 22px;z-index:100}
+.nb{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;cursor:pointer;font-family:'Inter',sans-serif;font-size:10px;font-weight:600;color:var(--dim);transition:color .15s;letter-spacing:.3px}
+.nb.on{color:var(--text)}
+.ni{font-size:19px;line-height:1}
+
+/* PAGES */
+.page{display:none;padding:0 0 8px}
+.page.on{display:block}
+
+/* ═══════════════════════ TODAY ═══════════════════════ */
+.today-header{padding:56px 18px 14px;border-bottom:1px solid var(--line)}
+.th-top{display:flex;justify-content:space-between;align-items:flex-start}
+.th-date{font-size:12px;color:var(--sub);font-weight:500;margin-bottom:3px}
+.th-greet{font-size:20px;font-weight:700}
+.streak-chip{display:flex;align-items:center;gap:4px;background:rgba(255,160,40,.1);border:1px solid rgba(255,160,40,.2);border-radius:99px;padding:4px 10px;font-size:12px;font-weight:600;color:#ffaa44}
+.prog-row{display:flex;align-items:center;gap:10px;margin-top:12px}
+.prog-track{flex:1;height:3px;background:var(--bg3);border-radius:99px;overflow:hidden}
+.prog-fill{height:100%;border-radius:99px;transition:width .5s cubic-bezier(.4,0,.2,1)}
+.prog-txt{font-size:11px;font-weight:600;color:var(--sub);min-width:28px;text-align:right}
+
+.habits-wrap{padding:10px 14px}
+.sec-lbl{font-size:10px;font-weight:700;color:var(--dim);text-transform:uppercase;letter-spacing:1.2px;padding:10px 4px 8px}
+
+/* Habit card */
+.hcard{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:14px 14px;display:flex;align-items:center;gap:12px;cursor:pointer;transition:background .12s;margin-bottom:7px;position:relative;overflow:hidden;user-select:none}
+.hcard:active{background:var(--bg3)}
+.hcard-bar{position:absolute;left:0;top:0;bottom:0;width:3px;border-radius:3px 0 0 3px;opacity:0;transition:opacity .2s}
+.hcard.done .hcard-bar{opacity:1}
+.hcard-icon{width:42px;height:42px;border-radius:11px;background:var(--bg3);display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0}
+.hcard-info{flex:1;min-width:0}
+.hcard-name{font-size:15px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.hcard-sub{font-size:11px;color:var(--sub);margin-top:2px;font-weight:500}
+
+/* single check */
+.hcheck{width:28px;height:28px;border-radius:50%;border:1.5px solid var(--bg4);display:flex;align-items:center;justify-content:center;flex-shrink:0;transition:all .18s}
+.hcard.done .hcheck{border-color:transparent}
+
+/* multi count */
+.hcount{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex-shrink:0}
+.hcount-num{font-family:'JetBrains Mono',monospace;font-size:20px;font-weight:600;line-height:1;color:var(--dim);transition:color .2s}
+.hcount-num.lit{color:inherit}
+.hcount-bar{width:52px;height:3px;background:var(--bg3);border-radius:99px;overflow:hidden}
+.hcount-fill{height:100%;border-radius:99px;transition:width .3s}
+
+.add-btn{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:13px;background:none;border:1px dashed var(--bg4);border-radius:var(--radius);cursor:pointer;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;color:var(--dim);transition:border-color .2s,color .2s;margin-top:2px}
+.add-btn:hover{border-color:var(--sub);color:var(--sub)}
+
+/* ═══════════════════════ STATS ═══════════════════════ */
+.stats-page-header{padding:56px 18px 14px;border-bottom:1px solid var(--line)}
+.sph-title{font-size:20px;font-weight:700;margin-bottom:2px}
+.sph-sub{font-size:12px;color:var(--sub);font-weight:500}
+
+.stats-wrap{padding:12px 14px}
+
+/* Top 4 stat tiles */
+.stat-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:14px}
+.stile{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:14px}
+.stile-num{font-family:'JetBrains Mono',monospace;font-size:28px;font-weight:600;line-height:1;margin-bottom:4px}
+.stile-lbl{font-size:10px;font-weight:600;color:var(--sub);text-transform:uppercase;letter-spacing:.8px}
+
+/* Per-habit stat card — FastLog style */
+.hstat{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin-bottom:8px}
+.hstat-top{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.hstat-icon{font-size:20px}
+.hstat-name{font-size:14px;font-weight:600;flex:1}
+.hstat-rate{font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:600}
+
+/* Month grid — the FastLog signature */
+.month-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px;margin-bottom:8px}
+.mg-lbl{font-size:8px;font-weight:600;color:var(--dim);text-align:center;padding-bottom:2px;text-transform:uppercase}
+.mg-cell{aspect-ratio:1;border-radius:4px;background:var(--bg3);position:relative;transition:background .15s}
+.mg-cell.done{border-radius:5px}
+.mg-cell.today-cell{box-shadow:0 0 0 1.5px white}
+.mg-cell.empty{background:transparent}
+.mg-count{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:7px;font-weight:700;color:rgba(255,255,255,.7)}
+
+.hstat-meta{display:flex;justify-content:space-between;align-items:center}
+.hstat-streak{font-size:11px;color:var(--sub);font-weight:500}
+.hstat-total{font-size:11px;color:var(--sub);font-weight:500}
+
+/* ═══════════════════════ CALENDAR ═══════════════════════ */
+.cal-page-header{padding:56px 18px 14px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between}
+.cal-month-lbl{font-size:18px;font-weight:700}
+.cal-navs{display:flex;gap:8px}
+.cal-nav-btn{background:var(--bg2);border:1px solid var(--line);border-radius:8px;padding:5px 11px;font-size:15px;color:var(--text);cursor:pointer}
+
+.cal-wrap{padding:12px 14px}
+.cal-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.cwday{text-align:center;font-size:9px;font-weight:700;color:var(--dim);padding:5px 0;text-transform:uppercase;letter-spacing:.4px}
+.cday{aspect-ratio:1;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:12px;font-weight:500;color:var(--sub);position:relative}
+.cday.in{color:var(--text)}
+.cday.has{background:rgba(255,255,255,.05)}
+.cday.tod{background:white;color:#111 !important;font-weight:700}
+.cday-dots{display:flex;gap:2px;margin-top:1px}
+.cday-dot{width:3px;height:3px;border-radius:50%}
+
+.cal-legend{display:flex;flex-wrap:wrap;gap:8px 14px;padding:4px 0 0}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--sub);font-weight:500}
+.legend-dot{width:8px;height:8px;border-radius:50%;flex-shrink:0}
+
+/* ═══════════════════════ MANAGE ═══════════════════════ */
+.manage-header{padding:56px 18px 14px;border-bottom:1px solid var(--line)}
+.manage-header-title{font-size:20px;font-weight:700}
+
+.manage-wrap{padding:10px 14px}
+.mrow{background:var(--bg2);border:1px solid var(--line);border-radius:var(--radius);padding:12px 14px;display:flex;align-items:center;gap:10px;margin-bottom:7px}
+.mrow-info{flex:1;min-width:0}
+.mrow-name{font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mrow-type{font-size:11px;color:var(--sub);margin-top:1px;font-weight:500}
+.mrow-dot{width:9px;height:9px;border-radius:50%;flex-shrink:0}
+.mrow-edit{background:none;border:none;font-size:16px;cursor:pointer;padding:4px;color:var(--sub)}
+.mrow-del{background:none;border:none;font-size:16px;cursor:pointer;padding:4px;color:#cc3344}
+
+/* ═══════════════════════ MODAL ═══════════════════════ */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:flex-end;justify-content:center;backdrop-filter:blur(8px)}
+.overlay.on{display:flex}
+.modal{background:var(--bg2);border:1px solid rgba(255,255,255,.1);border-radius:24px 24px 0 0;padding:18px 18px 40px;width:100%;max-width:430px;max-height:88vh;overflow-y:auto;animation:sup .26s cubic-bezier(.32,1.2,.64,1)}
+@keyframes sup{from{transform:translateY(100%)}to{transform:translateY(0)}}
+.mhandle{width:34px;height:4px;background:var(--bg4);border-radius:99px;margin:0 auto 18px}
+.mtitle{font-size:17px;font-weight:700;margin-bottom:18px}
+.flbl{font-size:10px;font-weight:700;color:var(--sub);text-transform:uppercase;letter-spacing:1px;margin-bottom:7px}
+.finput{width:100%;padding:11px 13px;border-radius:11px;border:1px solid var(--bg4);background:var(--bg3);font-family:'Inter',sans-serif;font-size:15px;font-weight:500;color:var(--text);outline:none;transition:border-color .18s;margin-bottom:16px}
+.finput::placeholder{color:var(--dim)}
+.finput:focus{border-color:rgba(255,255,255,.25)}
+.type-row{display:flex;background:var(--bg3);border-radius:11px;padding:3px;gap:3px;margin-bottom:16px}
+.tbtn{flex:1;padding:8px;border-radius:8px;border:none;cursor:pointer;font-family:'Inter',sans-serif;font-size:13px;font-weight:600;background:none;color:var(--dim);transition:all .15s}
+.tbtn.on{background:var(--bg2);color:var(--text)}
+.target-section{display:none;margin-bottom:16px}
+.target-section.vis{display:block}
+.stepper{display:flex;align-items:center;background:var(--bg3);border-radius:11px;overflow:hidden}
+.step-btn{width:44px;height:42px;border:none;background:none;cursor:pointer;font-size:18px;color:var(--text);display:flex;align-items:center;justify-content:center;transition:background .12s}
+.step-btn:active{background:var(--bg4)}
+.step-val{flex:1;text-align:center;font-family:'JetBrains Mono',monospace;font-size:18px;font-weight:600;color:var(--text)}
+.step-unit{font-size:12px;color:var(--sub);padding-right:14px;font-weight:500}
+.egrid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px;margin-bottom:16px}
+.eopt{aspect-ratio:1;border-radius:9px;font-size:20px;display:flex;align-items:center;justify-content:center;cursor:pointer;background:var(--bg3);border:2px solid transparent;transition:border-color .1s}
+.eopt.on{border-color:rgba(255,255,255,.4);background:var(--bg4)}
+.cgrid{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:20px}
+.copt{width:30px;height:30px;border-radius:50%;cursor:pointer;border:3px solid transparent;transition:transform .12s,border-color .12s;flex-shrink:0}
+.copt.on{border-color:white;transform:scale(1.18)}
+.save-btn{width:100%;padding:14px;border-radius:13px;background:white;color:#111;border:none;font-family:'Inter',sans-serif;font-size:15px;font-weight:700;cursor:pointer;transition:opacity .15s}
+.save-btn:active{opacity:.85}
+.cancel-btn{width:100%;padding:11px;margin-top:6px;background:none;border:none;cursor:pointer;font-family:'Inter',sans-serif;font-size:14px;font-weight:600;color:var(--dim)}
+
+/* EMPTY */
+.empty{text-align:center;padding:52px 20px;color:var(--dim)}
+.empty-i{font-size:40px;margin-bottom:10px}
+.empty p{font-size:13px;font-weight:500;line-height:1.6}
+
+/* TOAST */
+.toast{position:fixed;top:18px;left:50%;transform:translateX(-50%) translateY(-60px);background:var(--bg2);border:1px solid rgba(255,255,255,.1);color:var(--text);padding:9px 18px;border-radius:99px;font-size:13px;font-weight:600;z-index:999;transition:transform .3s cubic-bezier(.32,1.2,.64,1);white-space:nowrap}
+.toast.on{transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+
+<!-- TODAY -->
+<div class="page on" id="pg-today">
+  <div class="today-header">
+    <div class="th-top">
+      <div>
+        <div class="th-date" id="hDate"></div>
+        <div class="th-greet" id="hGreet"></div>
+      </div>
+      <div class="streak-chip">🔥 <span id="hStreak">0</span> 天</div>
+    </div>
+    <div class="prog-row">
+      <div class="prog-track"><div class="prog-fill" id="progFill" style="width:0%"></div></div>
+      <div class="prog-txt" id="progTxt">0/0</div>
+    </div>
+  </div>
+  <div class="habits-wrap">
+    <div class="sec-lbl">今日打卡</div>
+    <div id="habitList"></div>
+    <button class="add-btn" onclick="openModal()">＋ 添加习惯</button>
+  </div>
+</div>
+
+<!-- STATS -->
+<div class="page" id="pg-stats">
+  <div class="stats-page-header">
+    <div>
+      <div class="sph-title">统计</div>
+      <div class="sph-sub" id="statsMonthLabel"></div>
+    </div>
+  </div>
+  <div class="stats-wrap">
+    <div class="stat-tiles">
+      <div class="stile"><div class="stile-num" id="st1" style="color:#ffaa44">0</div><div class="stile-lbl">连续天数</div></div>
+      <div class="stile"><div class="stile-num" id="st2" style="color:#7c6cfc">0</div><div class="stile-lbl">本月完成率</div></div>
+      <div class="stile"><div class="stile-num" id="st3" style="color:#4ecdc4">0</div><div class="stile-lbl">参与天数</div></div>
+      <div class="stile"><div class="stile-num" id="st4" style="color:#a8e063">0</div><div class="stile-lbl">总次数</div></div>
+    </div>
+    <div class="sec-lbl" style="padding-top:4px">各项详情</div>
+    <div id="hstatList"></div>
+  </div>
+</div>
+
+<!-- CALENDAR -->
+<div class="page" id="pg-calendar">
+  <div class="cal-page-header">
+    <div class="cal-month-lbl" id="calMonthLbl"></div>
+    <div class="cal-navs">
+      <button class="cal-nav-btn" onclick="calMove(-1)">‹</button>
+      <button class="cal-nav-btn" onclick="calMove(1)">›</button>
+    </div>
+  </div>
+  <div class="cal-wrap">
+    <div class="cal-grid" id="calGrid"></div>
+    <div class="cal-legend" id="calLegend" style="margin-top:14px"></div>
+  </div>
+</div>
+
+<!-- MANAGE -->
+<div class="page" id="pg-manage">
+  <div class="manage-header">
+    <div class="manage-header-title">管理</div>
+  </div>
+  <div class="manage-wrap">
+    <div id="manageList"></div>
+    <button class="add-btn" onclick="openModal()">＋ 添加习惯</button>
+  </div>
+</div>
+
+<!-- NAV -->
+<div class="nav">
+  <button class="nb on" onclick="nav('today',this)"><span class="ni">◉</span>今日</button>
+  <button class="nb"    onclick="nav('stats',this)"><span class="ni">▦</span>统计</button>
+  <button class="nb"    onclick="nav('calendar',this)"><span class="ni">⊞</span>日历</button>
+  <button class="nb"    onclick="nav('manage',this)"><span class="ni">≡</span>管理</button>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="overlay" onclick="overlayTap(event)">
+  <div class="modal">
+    <div class="mhandle"></div>
+    <div class="mtitle" id="mtitle">添加习惯</div>
+
+    <div class="flbl">名称</div>
+    <input class="finput" id="mname" placeholder="例如：喝水、跑步、读书" maxlength="20">
+
+    <div class="flbl">类型</div>
+    <div class="type-row">
+      <button class="tbtn on" id="tSingle" onclick="setType('single')">单次打卡</button>
+      <button class="tbtn"    id="tMulti"  onclick="setType('multi')">多次打卡</button>
+    </div>
+
+    <div class="target-section" id="targetSec">
+      <div class="flbl">每天目标次数</div>
+      <div class="stepper">
+        <button class="step-btn" onclick="adjT(-1)">−</button>
+        <div class="step-val" id="tval">8</div>
+        <div class="step-unit">次 / 天</div>
+        <button class="step-btn" onclick="adjT(1)">＋</button>
+      </div>
+    </div>
+
+    <div class="flbl">图标</div>
+    <div class="egrid" id="egrid"></div>
+
+    <div class="flbl">颜色</div>
+    <div class="cgrid" id="cgrid"></div>
+
+    <button class="save-btn" onclick="saveHabit()">保存</button>
+    <button class="cancel-btn" onclick="closeModal()">取消</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+const EMOJIS=['💧','💪','📚','🏃','🥗','🧘','🎯','✏️','🎵','🌙','☀️','🏊','🚴','🧠','💊','🫖','🥦','🤸','🛌','🧹','🌿','❤️','🎨','🏋️','🍎'];
+const COLORS=['#7c6cfc','#ff6b6b','#ffd93d','#6bcb77','#4d96ff','#ff922b','#cc5de8','#20c997','#f06595','#74c0fc','#a8e063','#ff8fab'];
+
+let habits=JSON.parse(localStorage.getItem('ck_h')||'[]');
+let logs  =JSON.parse(localStorage.getItem('ck_l')||'{}');
+
+// migrate old array logs
+Object.keys(logs).forEach(k=>{
+  if(Array.isArray(logs[k])){const o={};logs[k].forEach(id=>{o[id]=1;});logs[k]=o;}
+});
+
+let eid=null,sEmoji=EMOJIS[0],sColor=COLORS[0],sType='single',sTarget=8;
+let calD=new Date();
+
+function persist(){localStorage.setItem('ck_h',JSON.stringify(habits));localStorage.setItem('ck_l',JSON.stringify(logs));}
+
+function dkey(d){return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;}
+function today(){return dkey(new Date());}
+function cnt(hid,key){return logs[key]&&logs[key][hid]?logs[key][hid]:0;}
+function isDone(h,key){return h.type==='multi'?cnt(h.id,key)>=h.target:cnt(h.id,key)>=1;}
+
+function globalStreak(){
+  if(!habits.length)return 0;
+  let s=0,d=new Date();
+  for(let i=0;i<400;i++){
+    const k=dkey(d);
+    const any=habits.some(h=>isDone(h,k));
+    if(!any&&k!==today())break;
+    if(any)s++;
+    d.setDate(d.getDate()-1);
+  }
+  return s;
+}
+function hStreak(h){
+  let s=0,d=new Date();
+  for(let i=0;i<400;i++){
+    const k=dkey(d);
+    if(!isDone(h,k)){if(k===today()){d.setDate(d.getDate()-1);continue;}break;}
+    s++;d.setDate(d.getDate()-1);
+  }
+  return s;
+}
+
+/* ── TODAY ── */
+function renderToday(){
+  const now=new Date();
+  const wds=['周日','周一','周二','周三','周四','周五','周六'];
+  document.getElementById('hDate').textContent=`${now.getMonth()+1}月${now.getDate()}日 · ${wds[now.getDay()]}`;
+  const hr=now.getHours();
+  document.getElementById('hGreet').textContent=hr<5?'夜深了':hr<12?'早上好':hr<18?'下午好':'晚上好';
+  document.getElementById('hStreak').textContent=globalStreak()+' 天';
+  const key=today();
+  const d=habits.filter(h=>isDone(h,key)).length,t=habits.length;
+  document.getElementById('progTxt').textContent=`${d}/${t}`;
+  // use accent color of first habit or default
+  const fillColor=habits.length?habits[0].color:'#7c6cfc';
+  document.getElementById('progFill').style.background=fillColor;
+  document.getElementById('progFill').style.width=t?`${d/t*100}%`:'0%';
+
+  const el=document.getElementById('habitList');
+  if(!habits.length){el.innerHTML=`<div class="empty"><div class="empty-i">🌱</div><p>还没有习惯<br>点下方添加第一个吧</p></div>`;return;}
+  el.innerHTML=habits.map(h=>{
+    const done=isDone(h,key);
+    const c=cnt(h.id,key);
+    const hs=hStreak(h);
+    const isM=h.type==='multi';
+    const pct=isM?Math.min(100,Math.round(c/h.target*100)):(done?100:0);
+    const right=isM
+      ?`<div class="hcount">
+          <div class="hcount-num${done?` lit" style="color:${h.color}"`:'"'}>${c}<span style="font-size:11px;font-family:'Inter',sans-serif;color:var(--dim);">/${h.target}</span></div>
+          <div class="hcount-bar"><div class="hcount-fill" style="width:${pct}%;background:${h.color}"></div></div>
+        </div>`
+      :`<div class="hcheck" style="${done?`background:${h.color};border-color:${h.color}`:''}">
+          ${done?`<svg width="12" height="9" viewBox="0 0 12 9" fill="none"><path d="M1 4l3.5 3.5L11 1" stroke="white" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`:''}
+        </div>`;
+    const sub=isM?`目标 ${h.target} 次/天`:(hs>0?`🔥 连续 ${hs} 天`:'今天开始吧');
+    return `<div class="hcard${done?' done':''}" style="--hc:${h.color}" onclick="checkin('${h.id}')">
+      <div class="hcard-bar" style="background:${h.color}"></div>
+      <div class="hcard-icon">${h.emoji}</div>
+      <div class="hcard-info">
+        <div class="hcard-name">${h.name}</div>
+        <div class="hcard-sub">${sub}</div>
+      </div>
+      ${right}
+    </div>`;
+  }).join('');
+}
+
+function checkin(hid){
+  const h=habits.find(x=>x.id===hid);if(!h)return;
+  const key=today();
+  if(!logs[key])logs[key]={};
+  const c=cnt(hid,key);
+  if(h.type==='multi'){
+    if(c>=h.target){logs[key][hid]=0;showToast('已重置');}
+    else{logs[key][hid]=c+1;showToast(c+1>=h.target?'目标达成 🎉':`${c+1}/${h.target} 次`);}
+  }else{
+    logs[key][hid]=c>=1?0:1;
+    showToast(logs[key][hid]?'打卡成功 ✓':'已取消');
+  }
+  persist();renderAll();
+}
+
+/* ── STATS ── */
+function renderStats(){
+  const now=new Date();
+  document.getElementById('statsMonthLabel').textContent=`${now.getFullYear()}年${now.getMonth()+1}月`;
+  document.getElementById('st1').textContent=globalStreak();
+  let total=0;
+  Object.values(logs).forEach(day=>Object.values(day).forEach(c=>total+=c));
+  document.getElementById('st4').textContent=total;
+  const actDays=Object.keys(logs).filter(k=>Object.values(logs[k]||{}).some(c=>c>0)).length;
+  document.getElementById('st3').textContent=actDays;
+  let mDone=0,mPoss=0;
+  for(let d=1;d<=now.getDate();d++){
+    const key=dkey(new Date(now.getFullYear(),now.getMonth(),d));
+    habits.forEach(h=>{mPoss++;if(isDone(h,key))mDone++;});
+  }
+  const rate=mPoss?Math.round(mDone/mPoss*100):0;
+  document.getElementById('st2').textContent=rate+'%';
+
+  const el=document.getElementById('hstatList');
+  if(!habits.length){el.innerHTML=`<div class="empty"><div class="empty-i">📊</div><p>还没有数据</p></div>`;return;}
+
+  const daysInMonth=new Date(now.getFullYear(),now.getMonth()+1,0).getDate();
+  const WDS=['日','一','二','三','四','五','六'];
+
+  el.innerHTML=habits.map(h=>{
+    // collect this month's data
+    let hDone=0;
+    const cells=[];
+    const firstWd=new Date(now.getFullYear(),now.getMonth(),1).getDay();
+    // blanks
+    for(let i=0;i<firstWd;i++)cells.push({type:'blank'});
+    for(let d=1;d<=daysInMonth;d++){
+      const key=dkey(new Date(now.getFullYear(),now.getMonth(),d));
+      const c=cnt(h.id,key);
+      const done=isDone(h,key);
+      const isFuture=d>now.getDate();
+      const isToday=d===now.getDate();
+      if(done&&!isFuture)hDone++;
+      cells.push({d,done,isFuture,isToday,c,type:'day'});
+    }
+    const pct=now.getDate()>0?Math.round(hDone/now.getDate()*100):0;
+    const hs=hStreak(h);
+    let totalCnt=0;
+    Object.values(logs).forEach(day=>{totalCnt+=(day[h.id]||0);});
+
+    const gridHtml=`
+      ${WDS.map(w=>`<div class="mg-lbl">${w}</div>`).join('')}
+      ${cells.map(cell=>{
+        if(cell.type==='blank')return`<div class="mg-cell empty"></div>`;
+        const doneStyle=cell.done&&!cell.isFuture?`background:${h.color};`:'';
+        const futureStyle=cell.isFuture?'opacity:.2;':'';
+        const todayClass=cell.isToday?'today-cell':'';
+        const countLabel=h.type==='multi'&&cell.c>0&&!cell.isFuture
+          ?`<div class="mg-count">${cell.c}</div>`:''
+        return`<div class="mg-cell ${todayClass}" style="${doneStyle}${futureStyle}">${countLabel}</div>`;
+      }).join('')}
+    `;
+
+    return `<div class="hstat">
+      <div class="hstat-top">
+        <div class="hstat-icon">${h.emoji}</div>
+        <div class="hstat-name">${h.name}</div>
+        <div class="hstat-rate" style="color:${h.color}">${pct}%</div>
+      </div>
+      <div class="month-grid">${gridHtml}</div>
+      <div class="hstat-meta">
+        <div class="hstat-streak">${hs>0?`🔥 连续 ${hs} 天`:'暂无连续'}</div>
+        <div class="hstat-total">${h.type==='multi'?`共 ${totalCnt} 次`:`共 ${totalCnt} 天`}</div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+/* ── CALENDAR ── */
+function renderCalendar(){
+  const y=calD.getFullYear(),m=calD.getMonth();
+  document.getElementById('calMonthLbl').textContent=`${y}年${m+1}月`;
+  const first=new Date(y,m,1).getDay();
+  const days=new Date(y,m+1,0).getDate();
+  const td=today();
+  const WDS=['日','一','二','三','四','五','六'];
+  let html=WDS.map(w=>`<div class="cwday">${w}</div>`).join('');
+  for(let i=0;i<first;i++)html+=`<div class="cday"></div>`;
+  for(let d=1;d<=days;d++){
+    const key=dkey(new Date(y,m,d));
+    const isT=key===td;
+    const doneH=habits.filter(h=>isDone(h,key));
+    const hasAny=doneH.length>0;
+    const dots=doneH.slice(0,4).map(h=>`<div class="cday-dot" style="background:${h.color}"></div>`).join('');
+    html+=`<div class="cday in${isT?' tod':hasAny?' has':''}">
+      ${d}
+      ${hasAny&&!isT?`<div class="cday-dots">${dots}</div>`:''}
+    </div>`;
+  }
+  document.getElementById('calGrid').innerHTML=html;
+  const leg=document.getElementById('calLegend');
+  leg.innerHTML=habits.map(h=>`<div class="legend-item"><div class="legend-dot" style="background:${h.color}"></div>${h.emoji} ${h.name}</div>`).join('');
+}
+function calMove(d){calD.setMonth(calD.getMonth()+d);renderCalendar();}
+
+/* ── MANAGE ── */
+function renderManage(){
+  const el=document.getElementById('manageList');
+  if(!habits.length){el.innerHTML=`<div class="empty"><div class="empty-i">⚙️</div><p>还没有习惯</p></div>`;return;}
+  el.innerHTML=habits.map(h=>`
+    <div class="mrow">
+      <span style="font-size:21px">${h.emoji}</span>
+      <div class="mrow-info">
+        <div class="mrow-name">${h.name}</div>
+        <div class="mrow-type">${h.type==='multi'?`多次 · 目标 ${h.target} 次/天`:'单次打卡'}</div>
+      </div>
+      <div class="mrow-dot" style="background:${h.color}"></div>
+      <button class="mrow-edit" onclick="openModal('${h.id}')">✏️</button>
+      <button class="mrow-del"  onclick="delHabit('${h.id}')">🗑</button>
+    </div>`).join('');
+}
+
+function delHabit(id){
+  if(!confirm('删除这个习惯？历史记录也会清除。'))return;
+  habits=habits.filter(h=>h.id!==id);
+  Object.keys(logs).forEach(k=>{delete logs[k][id];});
+  persist();renderAll();showToast('已删除');
+}
+
+function renderAll(){renderToday();renderStats();renderCalendar();renderManage();}
+
+/* ── MODAL ── */
+function setType(t){
+  sType=t;
+  document.getElementById('tSingle').classList.toggle('on',t==='single');
+  document.getElementById('tMulti').classList.toggle('on',t==='multi');
+  document.getElementById('targetSec').classList.toggle('vis',t==='multi');
+}
+function adjT(d){sTarget=Math.max(2,Math.min(99,sTarget+d));document.getElementById('tval').textContent=sTarget;}
+function openModal(id){
+  eid=id||null;
+  sEmoji=EMOJIS[0];sColor=COLORS[0];sType='single';sTarget=8;
+  document.getElementById('mname').value='';
+  document.getElementById('mtitle').textContent=id?'编辑习惯':'添加习惯';
+  document.getElementById('tval').textContent=8;
+  if(id){
+    const h=habits.find(x=>x.id===id);
+    if(h){sEmoji=h.emoji;sColor=h.color;sType=h.type||'single';sTarget=h.target||8;
+      document.getElementById('mname').value=h.name;
+      document.getElementById('tval').textContent=sTarget;
+    }
+  }
+  setType(sType);drawEgrid();drawCgrid();
+  document.getElementById('overlay').classList.add('on');
+  setTimeout(()=>document.getElementById('mname').focus(),300);
+}
+function closeModal(){document.getElementById('overlay').classList.remove('on');}
+function overlayTap(e){if(e.target===document.getElementById('overlay'))closeModal();}
+function drawEgrid(){
+  document.getElementById('egrid').innerHTML=EMOJIS.map(e=>
+    `<div class="eopt${e===sEmoji?' on':''}" onclick="pickE('${e}')">${e}</div>`).join('');
+}
+function drawCgrid(){
+  document.getElementById('cgrid').innerHTML=COLORS.map(c=>
+    `<div class="copt${c===sColor?' on':''}" style="background:${c}" onclick="pickC('${c}')"></div>`).join('');
+}
+function pickE(e){sEmoji=e;drawEgrid();}
+function pickC(c){sColor=c;drawCgrid();}
+function saveHabit(){
+  const name=document.getElementById('mname').value.trim();
+  if(!name){showToast('请先输入名称');document.getElementById('mname').focus();return;}
+  if(eid){
+    const h=habits.find(x=>x.id===eid);
+    if(h)Object.assign(h,{name,emoji:sEmoji,color:sColor,type:sType,target:sTarget});
+  }else{
+    habits.push({id:Date.now().toString(),name,emoji:sEmoji,color:sColor,type:sType,target:sTarget});
+  }
+  persist();renderAll();closeModal();showToast(eid?'已保存':'习惯已添加 ✓');
+}
+
+/* ── NAV ── */
+function nav(pg,btn){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('on'));
+  document.querySelectorAll('.nb').forEach(b=>b.classList.remove('on'));
+  document.getElementById('pg-'+pg).classList.add('on');
+  btn.classList.add('on');
+}
+
+/* ── TOAST ── */
+let tt;
+function showToast(msg){
+  const t=document.getElementById('toast');
+  t.textContent=msg;t.classList.add('on');
+  clearTimeout(tt);tt=setTimeout(()=>t.classList.remove('on'),2200);
+}
+
+/* ── INIT ── */
+if(!habits.length){
+  habits=[
+    {id:'1',name:'运动健身',emoji:'💪',color:'#ff6b6b',type:'single',target:1},
+    {id:'2',name:'学习读书',emoji:'📚',color:'#4d96ff',type:'single',target:1},
+    {id:'3',name:'喝水',    emoji:'💧',color:'#20c997',type:'multi', target:8},
+  ];
+  persist();
+}
+renderAll();
+</script>
+</body>
+</html>
